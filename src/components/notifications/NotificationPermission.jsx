@@ -9,7 +9,9 @@ function lirePermission() {
     : "unsupported";
 }
 
-export default function NotificationPermission() {
+export default function NotificationPermission({
+  masquerSiActif = false
+}) {
   const [permission, setPermission] = useState(lirePermission);
   const [demandeEnCours, setDemandeEnCours] = useState(false);
   const [etatAbonnement, setEtatAbonnement] = useState("non_verifie");
@@ -102,6 +104,16 @@ export default function NotificationPermission() {
     } finally {
       setDemandeEnCours(false);
     }
+  }
+
+  if (
+    masquerSiActif &&
+    permission === "granted" &&
+    etatAbonnement === "actif" &&
+    estCompatible &&
+    !doitEtreInstallee
+  ) {
+    return null;
   }
 
   return (

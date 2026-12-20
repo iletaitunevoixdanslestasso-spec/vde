@@ -4,11 +4,12 @@ import { chanteurConfig } from "../../config/entities/chanteur.config";
 import CRUDItemPage from "../../framework/crud/CRUDItemPage";
 import { useChanteur } from "../../components/contexts/ChanteurContext";
 import AvatarChanteur from "../../components/AvatarChanteur";
+import NotificationPermission from "../../components/notifications/NotificationPermission";
 
 const profilConfig = {
     ...chanteurConfig,
     title: "Profil",
-    icon:"profil",
+    icon: "profil",
     columns: [
         { field: "nom", header: "Nom", type: "text", required: true },
         { field: "prenom", header: "Prénom", type: "text", required: true },
@@ -22,7 +23,7 @@ const profilConfig = {
             field: "groupe_id",
             header: "Groupe",
             type: "text",
-            className:"icon-groupe",
+            className: "icon-groupe",
             source: "availableGroupes",
             required: true,
             editType: "readonly",
@@ -35,7 +36,7 @@ const profilConfig = {
             field: "pupitre_id",
             header: "Pupitre par défaut",
             type: "select",
-            className:"icon-pupitre",
+            className: "icon-pupitre",
             source: "availablePupitres",
             required: true,
             render: (v, row) => {
@@ -143,19 +144,25 @@ export default function ChanteurPage() {
     }
 
     return (
-        <CRUDItemPage
-            config={profilConfig}
-            context={context}
-            headerAvatar={
-                <AvatarChanteur
-                    token={token}
-                    chanteurId={chanteur.id}
-                    className="crud-item-header-icon"
-                    size={64}
-                    fallback="👤"
-                    alt="Ma photo de profil"
-                />
-            }
-        />
+        <>
+            <CRUDItemPage
+                config={profilConfig}
+                context={context}
+                headerAvatar={
+                    <AvatarChanteur
+                        token={token}
+                        chanteurId={chanteur.id}
+                        className="crud-item-header-icon"
+                        size={64}
+                        fallback="👤"
+                        alt="Ma photo de profil"
+                    />
+                }
+            />
+            {import.meta.env.VITE_APP_ENV !== "developEnCours" && (
+                <NotificationPermission />
+            )}
+        </>
+
     );
 }
