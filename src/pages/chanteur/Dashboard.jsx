@@ -618,11 +618,24 @@ export default function DashboardChanteur() {
   const todoPupitre =
     !chanteur.pupitre_id;
 
-  const todoParticipation =
-    true
+const aujourdHui = new Date();
+aujourdHui.setHours(0, 0, 0, 0);
 
+const todoParticipation =
+  !loadingRendezvous &&
+  rendezvous.some(item =>
+    item.typeCode === "concert" &&
+    item.date &&
+    new Date(item.date) >= aujourdHui &&
+    item.participation !== true &&
+    item.participation !== false
+  );
 
-  const toutEstFait = !todoDai && !todoPupitre && !todoParticipation
+const toutEstFait =
+  !loadingRendezvous &&
+  !todoDai &&
+  !todoPupitre &&
+  !todoParticipation;
 
   const rendezvousFiltres =
     rendezvousTypeFilter === "all"
