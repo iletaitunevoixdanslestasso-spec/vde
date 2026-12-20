@@ -12,6 +12,10 @@ type Autorisation =
  * La simple présence d'une session ne confère aucun droit d'envoi.
  */
 export async function autoriserEnvoiPush(request: Request): Promise<Autorisation> {
+  const robotSecret = Deno.env.get("PUSH_ROBOT_SECRET");
+  if (robotSecret && request.headers.get("x-push-robot-secret") === robotSecret) {
+    return { autorise: true, auteur: { id: null, nom: "Robot automatique" } };
+  }
   const testSecret = Deno.env.get("PUSH_TEST_SECRET");
   const providedSecret = request.headers.get("x-push-test-secret");
 

@@ -44,3 +44,11 @@ test('sans accès personnel, un message inattendu ne déclenche aucune navigatio
     f.messages.get('message')({ data: { type: 'UNRELATED', token: 'injected' } });
     assert.deepEqual(f.visits, []);
 });
+
+test('rappel participation : accès au tableau de bord personnel', () => {
+    const f = fixture({ search: '?pwa=1&espace=1', token: 'stored-B' });
+    assert.deepEqual(f.visits, [['replace', '/chanteur/stored-B']]);
+    const g = fixture({ pathname: '/chanteur/route-A/profil' });
+    g.messages.get('message')({ data: { type: 'OPEN_CHANTEUR' } });
+    assert.deepEqual(g.visits, [['assign', '/chanteur/route-A']]);
+});

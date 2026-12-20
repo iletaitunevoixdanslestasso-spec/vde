@@ -42,7 +42,7 @@ function* segmenter(text) {
 /**
  * Le texte complet n'est jamais modifié ici : seule une nouvelle charge Push
  * est construite. La limite en octets porte sur le JSON, métadonnées comprises.
- * @param {{title: string, body: string, notification_id?: string}} notification
+ * @param {{title: string, body: string, notification_id?: string, ouvrir_espace?: boolean, chemin_chanteur?: string}} notification
  */
 export function creerNotificationPush(notification) {
     const title = notification.title;
@@ -51,6 +51,8 @@ export function creerNotificationPush(notification) {
     const payload = body => ({
         title,
         body,
+        ...(notification.chemin_chanteur ? { chemin_chanteur: notification.chemin_chanteur } : {}),
+        ...(notification.ouvrir_espace === true ? { ouvrir_espace: true } : {}),
         ...(notification.notification_id ? { notification_id: notification.notification_id } : {})
     });
     if (messageByteLength(JSON.stringify(payload(""))) > MAX_PUSH_PAYLOAD_BYTES) {
@@ -77,7 +79,7 @@ export function creerNotificationPush(notification) {
     return payload(messageByteLength(JSON.stringify(payload("…"))) <= MAX_PUSH_PAYLOAD_BYTES ? "…" : "");
 }
 
-/** @param {{title: string, body: string, notification_id?: string}} notification */
+/** @param {{title: string, body: string, notification_id?: string, ouvrir_espace?: boolean, chemin_chanteur?: string}} notification */
 export function serialiserNotificationPush(notification) {
     return JSON.stringify(creerNotificationPush(notification));
 }

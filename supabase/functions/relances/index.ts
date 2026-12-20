@@ -1,5 +1,6 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { relanceRepetitionParticipation } from "./repetition-participation.ts";
 import { relancePupitre } from "./pupitre.ts";
 import { relanceDai } from "./dai.ts";
 import { relanceConcert } from "./concerts.ts";
@@ -14,7 +15,7 @@ import {
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-push-robot-secret",
   "Access-Control-Allow-Methods":
     "POST, OPTIONS",
 };
@@ -113,7 +114,8 @@ Deno.serve(async (req) => {
             stop_relance_pupitre,
             stop_relance_dai,
             stop_relance_concert,
-            droit_image_workflow
+            droit_image_workflow,
+            deleted_at
           )
         `)
         .eq("saison_id", saison.id)
@@ -129,6 +131,27 @@ Deno.serve(async (req) => {
     );
 
 
+    // Le secret protège le nouveau traitement, sans modifier les relances mail.
+    const secretRobot = Deno.env.get("PUSH_ROBOT_SECRET");
+    const robotAutorise = Boolean(secretRobot && req.headers.get("x-push-robot-secret") === secretRobot);
+    const mode = new URL(req.url).searchParams.get("participation");
+    let notificationParticipation: unknown = { statut: "non_declenche" };
+    if (robotAutorise && (mode === "simulation" || mode === "envoi" || new Date(`${aujourdHui}T12:00:00Z`).getUTCDay() === 1)) {
+      try {
+        notificationParticipation = await relanceRepetitionParticipation(
+          supabase, saison.id, (saisonChanteurs ?? []).filter(i => i.chanteurs && !(i.chanteurs as unknown as { deleted_at: string | null }).deleted_at), aujourdHui, mode === "simulation",
+        );
+      } catch {
+        notificationParticipation = { statut: "erreur" };
+        console.error("Échec notification participation");
+      }
+    }
+    // Test isolé : ne déclenche aucun mail existant.
+    if (mode === "simulation" || mode === "envoi") {
+      return Response.json(robotAutorise ? notificationParticipation : { error: "Non autorisé" }, {
+        status: robotAutorise ? 200 : 403, headers: corsHeaders,
+      });
+    }
     const resultats = [];
 
     let nombreMails = 0;
@@ -682,6 +705,7 @@ Deno.serve(async (req) => {
           saisonChanteurs?.length ?? 0,
 
         nombreMails,
+        notificationParticipation,
 
         resultats,
       }),

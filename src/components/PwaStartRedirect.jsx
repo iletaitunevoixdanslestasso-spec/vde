@@ -36,13 +36,50 @@ function getChanteurPath() {
 
 
 function getNotificationsPath() {
-    const current = /^\/chanteur\/([^/?#]+)/.exec(window.location.pathname);
-    if (current) return `/chanteur/${current[1]}/notifications`;
+
+    const current = /^\/chanteur\/([^/?#]+)/.exec(
+        window.location.pathname
+    );
+
     const token = localStorage.getItem("token");
-    if (token) return `/chanteur/${encodeURIComponent(token)}/notifications`;
+
     const saved = getChanteurPath();
-    const match = typeof saved === "string" && /^\/chanteur\/([^/?#]+)/.exec(saved);
-    return match ? `/chanteur/${match[1]}/notifications` : null;
+
+    const match = typeof saved === "string"
+        && /^\/chanteur\/([^/?#]+)/.exec(saved);
+
+    const masquer = value =>
+        value ? `...${value.slice(-8)}` : null;
+
+    console.log("[PUSH] Recherche du token");
+
+    console.table({
+        tokenURL: masquer(current?.[1]),
+        tokenLocalStorage: masquer(token),
+        tokenCookie: masquer(match?.[1])
+    });
+
+    if (current) {
+        console.log("[PUSH] Token provenant de l'URL");
+
+        return `/chanteur/${current[1]}/notifications`;
+    }
+
+    if (token) {
+        console.log("[PUSH] Token provenant du localStorage");
+
+        return `/chanteur/${encodeURIComponent(token)}/notifications`;
+    }
+
+    if (match) {
+        console.log("[PUSH] Token provenant du cookie");
+
+        return `/chanteur/${match[1]}/notifications`;
+    }
+
+    console.warn("[PUSH] Aucun token trouvé");
+
+    return null;
 }
 
 export default function PwaStartRedirect() {
@@ -51,8 +88,9 @@ export default function PwaStartRedirect() {
         const worker = navigator.serviceWorker;
         if (!worker) return;
         const ouvrir = event => {
-            if (event.data?.type !== "OPEN_NOTIFICATIONS") return;
-            const path = getNotificationsPath();
+            if (!["OPEN_NOTIFICATIONS", "OPEN_CHANTEUR"].includes(event.data?.type)) return;
+            const inbox = getNotificationsPath();
+            const path = event.data.type === "OPEN_CHANTEUR" ? inbox?.replace(/\/notifications$/, "") : inbox;
             if (path) window.location.assign(path);
         };
         worker.addEventListener("message", ouvrir);
@@ -99,6 +137,11 @@ export default function PwaStartRedirect() {
 
         const params =
             new URLSearchParams(search);
+
+        if (params.get("espace") === "1") {
+            const path = getNotificationsPath()?.replace(/\/notifications$/, "");
+            if (path) { window.location.replace(path); return; }
+        }
 
         if (params.get("notifications") === "1") {
             const inbox = getNotificationsPath();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { ChevronDown, Mail, MailOpen } from "lucide-react";
 import EspaceChanteurPageHeader from "../../components/EspaceChanteurPageHeader";
 import { notificationMessageService } from "../../services/NotificationMessageService";
@@ -204,6 +204,9 @@ function BoiteNotifications({ token }) {
                       className={`notifications-chanteur-content ${ouvert ? "" : "notifications-chanteur-content--preview"}`.trim()}
                     >
                       {message.contenu}
+                      {ouvert && message.auteur_nom === "Robot automatique" && message.titre === "Participation à la répétition" && (
+                        <><br /><Link to={`/chanteur/${encodeURIComponent(token)}`}>Accéder à mon espace chanteur</Link></>
+                      )}
                     </p>
                   </article>
                 </li>

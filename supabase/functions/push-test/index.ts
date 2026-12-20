@@ -1,3 +1,4 @@
+import { createSupabaseAdmin, validateChanteurToken } from "../_shared/chanteur.ts";
 import { autoriserEnvoiPush } from "./PushAuthorizationService.ts";
 import {
   NotificationMessagesRepository,
@@ -78,7 +79,7 @@ function respond(status: number, payload: Record<string, unknown>) {
   return Response.json(payload, { status, headers: corsHeaders });
 }
 
-type PushMessage = { title: string; body: string; notification_id?: string };
+type PushMessage = { title: string; body: string; notification_id?: string; ouvrir_espace?: boolean; chemin_chanteur?: string };
 
 // Les anciens tests peuvent continuer sans titre/message.
 // Pour un envoi personnalisé, les deux champs sont obligatoires.
@@ -113,18 +114,21 @@ function logPushError(error: unknown) {
   return pushStatus;
 }
 
-async function diffuser(subscriptions: PushSubscriptionRow[], notification: PushMessage) {
+async function diffuser(subscriptions: PushSubscriptionRow[], notification: PushMessage, chemins?: Map<string, string>) {
   let acceptes = 0;
   let echecs = 0;
   if (!subscriptions.length) return { acceptes, echecs };
   // L'archive conserve le texte intégral. Seul le contenu transporté par Push
   // est abrégé, une fois pour tous les appareils de cette diffusion.
-  const payload = serialiserNotificationPush(notification);
   const appServer = await createApplicationServer();
   // Petits lots pour limiter le nombre de requêtes simultanées.
   for (let i = 0; i < subscriptions.length; i += 5) {
     const results = await Promise.allSettled(
-      subscriptions.slice(i, i + 5).map(subscription => Promise.resolve().then(() => pushTo(appServer, subscription, payload))),
+      subscriptions.slice(i, i + 5).map(subscription => Promise.resolve().then(() => {
+        const chemin = chemins?.get(subscription.chanteur_id ?? "");
+        if (chemins && !chemin) throw new Error("Accès personnel indisponible");
+        return pushTo(appServer, subscription, serialiserNotificationPush({ ...notification, ...(chemin ? { chemin_chanteur: chemin } : {}) }));
+      })),
     );
     for (const result of results) {
       if (result.status === "fulfilled") acceptes++;
@@ -199,9 +203,13 @@ Deno.serve(async (request: Request) => {
     return respond(400, { error: "Corps JSON invalide." });
   }
 
+  if (auteur.nom === "Robot automatique" && auteur.id === null && body.cible !== "selection") {
+    return respond(403, { error: "Le robot utilise uniquement la sélection." });
+  }
   let notification: PushMessage;
   try {
     notification = lireMessage(body as Record<string, unknown>);
+    if (auteur.id === null && auteur.nom === "Robot automatique") notification.ouvrir_espace = true;
   } catch (error) {
     return respond(400, { error: error instanceof Error ? error.message : "Notification invalide." });
   }
@@ -250,6 +258,26 @@ Deno.serve(async (request: Request) => {
         });
       }
       if (!publication || !history) throw new Error("Contexte d'archivage manquant.");
+      const chemins = notification.ouvrir_espace ? new Map<string, string>() : undefined;
+      if (chemins) {
+        const admin = createSupabaseAdmin();
+        for (const id of chanteurIds) {
+          const { data: inscription, error: inscriptionError } = await admin.from("saison_chanteurs")
+            .select("id").eq("saison_id", publication.saisonId).eq("chanteur_id", id)
+            .is("deleted_at", null).maybeSingle();
+          if (inscriptionError) throw inscriptionError;
+          if (!inscription) throw new Error("Inscription indisponible");
+          const { data: acces, error: accesError } = await admin.from("acces")
+            .select("token").eq("saison_chanteur_id", inscription.id).eq("actif", true)
+            .is("deleted_at", null).maybeSingle();
+          if (accesError) throw accesError;
+          if (!acces?.token || !UUID.test(acces.token)) throw new Error("Accès personnel indisponible");
+          const validation = await validateChanteurToken(admin, acces.token);
+          if (validation.error || !validation.chanteur) throw new Error("Accès personnel invalide");
+          chemins.set(id, `/chanteur/${acces.token}`);
+          console.log("[PUSH ROBOT] Accès validé", { chanteur_id: id, token_suffix: acces.token.slice(-8) });
+        }
+      }
       // Tout échec d'insertion interdit l'envoi. Le RPC publie le message et
       // tous les destinataires ensemble, y compris sans abonnement Push.
       const archived = await history.create({
@@ -260,7 +288,7 @@ Deno.serve(async (request: Request) => {
       let acceptes = 0;
       let echecs = 0;
       try {
-        ({ acceptes, echecs } = await diffuser(subscriptions, { ...notification, notification_id: publication.id }));
+        ({ acceptes, echecs } = await diffuser(subscriptions, { ...notification, notification_id: publication.id }, chemins));
       } catch (error) {
         console.error("push-test: service Push indisponible après archivage", error);
         echecs = subscriptions.length;
