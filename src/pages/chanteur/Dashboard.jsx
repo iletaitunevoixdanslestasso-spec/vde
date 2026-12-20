@@ -170,10 +170,10 @@ function RendezvousRow({ item, onInfo, onParticipation }) {
             <button
               type="button"
               className={`participation-button selected ${item.participation === true
-                  ? "participation-button--yes"
-                  : item.participation === false
-                    ? "participation-button--no"
-                    : "participation-button--maybe"
+                ? "participation-button--yes"
+                : item.participation === false
+                  ? "participation-button--no"
+                  : "participation-button--maybe"
                 }`}
               onClick={() => onParticipation(item)}
               title="Modifier ma participation"
@@ -219,6 +219,7 @@ export default function DashboardChanteur() {
 
   const [savingRelanceDAI, setSavingRelanceDai] = useState(false);
   const [savingRelancePupitre, setSavingRelancePupitre] = useState(false);
+  const [savingRelanceConcert, setSavingRelanceConcert] = useState(false);
 
   const [todoOpen, setTodoOpen] = useState(true);
   const [rendezvousOpen, setRendezvousOpen] = useState(true);
@@ -512,7 +513,56 @@ export default function DashboardChanteur() {
 
     setSavingRelancePupitre(false);
   }
+  /*
+   * Stop / activation des relances concert
+   */
+  async function toggleRelanceConcert() {
 
+    if (!chanteur || savingRelanceConcert) {
+      return;
+    }
+
+    setSavingRelanceConcert(true);
+
+    const nouveauEtat =
+      !chanteur.stop_relance_concert;
+
+    try {
+
+      const result =
+        await controller.updateStopRelanceConcert(
+          nouveauEtat
+        );
+
+      if (result.success) {
+
+        setChanteur(prev => ({
+          ...prev,
+          stop_relance_concert: nouveauEtat
+        }));
+
+      } else {
+
+        console.error(
+          "Impossible de modifier la relance concert",
+          result
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error(
+        "Erreur modification relance concert",
+        error
+      );
+
+    } finally {
+
+      setSavingRelanceConcert(false);
+
+    }
+  }
 
   /*
    * Formatage de la date
@@ -618,24 +668,24 @@ export default function DashboardChanteur() {
   const todoPupitre =
     !chanteur.pupitre_id;
 
-const aujourdHui = new Date();
-aujourdHui.setHours(0, 0, 0, 0);
+  const aujourdHui = new Date();
+  aujourdHui.setHours(0, 0, 0, 0);
 
-const todoParticipation =
-  !loadingRendezvous &&
-  rendezvous.some(item =>
-    item.typeCode === "concert" &&
-    item.date &&
-    new Date(item.date) >= aujourdHui &&
-    item.participation !== true &&
-    item.participation !== false
-  );
+  const todoParticipation =
+    !loadingRendezvous &&
+    rendezvous.some(item =>
+      item.typeCode === "concert" &&
+      item.date &&
+      new Date(item.date) >= aujourdHui &&
+      item.participation !== true &&
+      item.participation !== false
+    );
 
-const toutEstFait =
-  !loadingRendezvous &&
-  !todoDai &&
-  !todoPupitre &&
-  !todoParticipation;
+  const toutEstFait =
+    !loadingRendezvous &&
+    !todoDai &&
+    !todoPupitre &&
+    !todoParticipation;
 
   const rendezvousFiltres =
     rendezvousTypeFilter === "all"
@@ -746,9 +796,9 @@ const toutEstFait =
           notification
       ===================================================== */}
       {import.meta.env.VITE_APP_ENV !== "developEnCours"
-       ?  <NotificationPermission masquerSiActif={true} />
-       :null
-       }
+        ? <NotificationPermission masquerSiActif={true} />
+        : null
+      }
 
       {/* =====================================================
           TODO
@@ -814,17 +864,17 @@ const toutEstFait =
             {todoParticipation && (
               <TodoItem
                 title="Votre participation aux concerts"
-                action={toggleRelancePupitre}
-                disabled={savingRelancePupitre}
+                action={toggleRelanceConcert}
+                disabled={savingRelanceConcert}
                 actionIcon={
-                  chanteur.stop_relance_pupitre
+                  chanteur.stop_relance_concert
                     ? "icon-notification-on"
                     : "icon-notification-off"
                 }
                 actionLabel={
-                  savingRelancePupitre
+                  savingRelanceConcert
                     ? "Modification..."
-                    : chanteur.stop_relance_pupitre
+                    : chanteur.stop_relance_concert
                       ? "Activer la relance automatique"
                       : "Stop relance"
                 }
@@ -839,7 +889,6 @@ const toutEstFait =
                 </Link>.
               </TodoItem>
             )}
-
 
             {todoPupitre && (
               <TodoItem

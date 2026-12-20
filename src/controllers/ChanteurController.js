@@ -115,4 +115,12 @@ export class ChanteurController extends BaseController {
             stopRelancePupitre
         );
     }
+
+    async updateStopRelanceConcert(stopRelanceConcert) {
+
+        return this.service.updateStopRelanceConcert(
+            this.context.token,
+            stopRelanceConcert
+        );
+    }
 }

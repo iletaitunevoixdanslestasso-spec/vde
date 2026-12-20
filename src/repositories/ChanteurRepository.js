@@ -77,6 +77,16 @@ export class ChanteurRepository extends BaseRepository {
             }
         );
     }
+    async updateStopRelanceConcert(token, stopRelanceConcert) {
+
+        return this.supabase.rpc(
+            "update_stop_relance_concert",
+            {
+                p_token: token,
+                p_stop_relance_concert: stopRelanceConcert
+            }
+        );
+    }
     async delete(id) {
         const { data, error } = await this.supabase
             .rpc("soft_delete_chanteur", {

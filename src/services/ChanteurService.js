@@ -365,4 +365,34 @@ export class ChanteurService extends BaseService {
             null
         );
     }
+
+    async updateStopRelanceConcert(token, stopRelanceConcert) {
+
+        const { data, error } =
+            await this.repository.updateStopRelanceConcert(
+                token,
+                stopRelanceConcert
+            );
+
+        if (error) {
+            return BaseResponse.error(
+                null,
+                error.message
+            );
+        }
+
+        if (data !== true) {
+            return BaseResponse.error(
+                null,
+                "Impossible de modifier le paramètre de relance concert."
+            );
+        }
+
+        return BaseResponse.success(
+            {
+                stop_relance_concert: stopRelanceConcert
+            },
+            null
+        );
+    }
 }
