@@ -1,3 +1,4 @@
+import AnniversairePopin from "../../components/anniversaires/AnniversairePopin";
 import { Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -256,6 +257,8 @@ function ChanteurLayoutContent() {
             {/* --------------------------------------------------
                 POPIN
             -------------------------------------------------- */}
+
+            <AnniversairePopin chanteur={chanteur} bloque={popinOpened} />
 
             {popinOpened && repetitionDuJour && (
 

@@ -28,7 +28,6 @@ const profilConfig = {
             required: true,
             editType: "readonly",
             render: (v, row) => {
-                console.error(row)
                 return `${row.gnom || "doit choisir"}`;
             }
         },

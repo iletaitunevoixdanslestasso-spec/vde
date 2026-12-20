@@ -1,3 +1,4 @@
+import "../styles/anniversaires.css";
 import { useEffect, useRef, useState } from "react";
 import "./../styles/representationChoeur.css";
 import { useSaison } from "./contexts/SaisonContext";
@@ -16,6 +17,7 @@ function IconChanteur({
     index,
     photoUrl = null,
     highlighted = false,
+    anniversaire = false,
     onSelect
 }) {
 
@@ -67,11 +69,15 @@ function IconChanteur({
             </title>
 
 
+            <g className={anniversaire ? "svg-anniversaire-avatar" : undefined}>
+            {anniversaire && <circle className="svg-anniversaire-halo" r="21" />}
             <AvatarChanteurSvg
                 photoUrl={photoUrl}
                 couleurPupitre={couleur}
                 couleurGroupe={couleurGroupe}
             />
+            {anniversaire && <text x="15" y="18" fontSize="12" pointerEvents="none">🎂</text>}
+            </g>
 
 
             {highlighted && (
@@ -106,6 +112,19 @@ export default function RepresentationChoeur({
     const tokenAcces = token === undefined
         ? localStorage.getItem("token")
         : token;
+
+    const [anniversaires, setAnniversaires] = useState({ token: null, ids: [] });
+    useEffect(() => {
+        if (!tokenAcces) return;
+        let annule = false;
+        const charger = () => StorageService.callChanteurFunction("anniversaires", tokenAcces)
+            .then(r => { if (!annule) setAnniversaires({token: tokenAcces, ids: (r.liste ?? []).map(c => c.id)}); })
+            .catch(() => { if (!annule) setAnniversaires({token: tokenAcces, ids: []}); });
+        charger();
+        const timer = setInterval(charger, 60000);
+        return () => { annule = true; clearInterval(timer); };
+    }, [tokenAcces]);
+    const estAnniversaire = c => anniversaires.token === tokenAcces && anniversaires.ids.includes(c.chanteur_id ?? c.id);
 
     const [photosChargees, setPhotosChargees] = useState({
         token: null,
@@ -2539,6 +2558,7 @@ export default function RepresentationChoeur({
                                                 }
 
                                                 photoUrl={getPhotoChanteur(chanteur)}
+                                                    anniversaire={estAnniversaire(chanteur)}
 
                                                 index={chanteurIndex}
 
@@ -2621,6 +2641,7 @@ export default function RepresentationChoeur({
                                                     }
 
                                                     photoUrl={getPhotoChanteur(chanteur)}
+                                                    anniversaire={estAnniversaire(chanteur)}
 
                                                     index={leadIndex}
 

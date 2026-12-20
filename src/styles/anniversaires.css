@@ -1,0 +1,18 @@
+.anniversaire-popin { border: 2px solid var(--color-brand-border); max-height: 85dvh; overflow-y: auto; }
+.anniversaire-popin .repetition-participation-icon { background: var(--color-brand-soft); }
+.anniversaire-popin .repetition-participation-title { color: var(--color-brand-strong); }
+.anniversaire-popin ul { list-style: none; padding: 0; text-align: left; }
+.anniversaire-popin li { padding: .65rem; margin: .35rem 0; border-radius: 8px; background: var(--color-brand-soft); overflow-wrap: anywhere; }
+.anniversaire-fermer { background: var(--color-brand); color: white; border: 0; border-radius: 8px; padding: .8rem 1.5rem; min-height: 44px; font: inherit; cursor: pointer; }
+.anniversaire-fermer:hover { background: var(--color-brand-strong); }
+@media (max-width: 600px) { .anniversaire-popin { padding: 20px; } .anniversaire-fermer { width: 100%; } }
+.svg-anniversaire-avatar { transform: scale(1.25); transform-origin: 0 0; }
+.svg-anniversaire-halo { fill: none; stroke: var(--color-brand, #7047A6); stroke-width: 3; animation: anniversaire-halo 2.8s ease-in-out infinite; }
+@keyframes anniversaire-halo { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .svg-anniversaire-halo { animation: none; } }
+
+.anniversaire-bandeau { display:flex; align-items:center; gap:1rem; padding:1rem; margin:1rem 0; border:1px solid var(--color-brand-border); border-radius:12px; background:var(--color-brand-soft); color:var(--color-brand-strong); }
+.anniversaire-bandeau-icon { font-size:2rem; flex-shrink:0; }
+.anniversaire-bandeau h2 { font-size:1.2rem; margin:0 0 .35rem; }
+.anniversaire-bandeau p { margin:0; overflow-wrap:anywhere; }
+@media(max-width:600px) { .anniversaire-bandeau { gap:.65rem; padding:.8rem; } }

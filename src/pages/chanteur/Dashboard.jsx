@@ -1,3 +1,4 @@
+import AnniversaireBandeau from "../../components/anniversaires/AnniversaireBandeau";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "../../styles/espaceChanteur_dashboard.css";
@@ -789,6 +790,8 @@ export default function DashboardChanteur() {
         <NotificationInboxLink token={token} className="dashboard-notification-inbox-link" />
 
       </header>
+
+      <AnniversaireBandeau chanteur={chanteur} token={token} />
 
 
 

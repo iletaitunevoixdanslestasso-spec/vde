@@ -438,3 +438,6 @@ verify_jwt = false
 # JWT Auth vérifié auprès de Supabase puis UID comparé à PUSH_ADMIN_USER_IDS.
 [functions.notifications-admin]
 verify_jwt = false
+
+[functions.anniversaires]
+verify_jwt = false
