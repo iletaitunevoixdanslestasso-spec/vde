@@ -70,13 +70,13 @@ function IconChanteur({
 
 
             <g className={anniversaire ? "svg-anniversaire-avatar" : undefined}>
-            {anniversaire && <circle className="svg-anniversaire-halo" r="21" />}
-            <AvatarChanteurSvg
-                photoUrl={photoUrl}
-                couleurPupitre={couleur}
-                couleurGroupe={couleurGroupe}
-            />
-            {anniversaire && <text x="15" y="18" fontSize="12" pointerEvents="none">🎂</text>}
+                {anniversaire && <circle className="svg-anniversaire-halo" r="21" />}
+                <AvatarChanteurSvg
+                    photoUrl={photoUrl}
+                    couleurPupitre={couleur}
+                    couleurGroupe={couleurGroupe}
+                />
+                {anniversaire && <text x="15" y="18" fontSize="12" pointerEvents="none">🎂</text>}
             </g>
 
 
@@ -118,8 +118,14 @@ export default function RepresentationChoeur({
         if (!tokenAcces) return;
         let annule = false;
         const charger = () => StorageService.callChanteurFunction("anniversaires", tokenAcces)
-            .then(r => { if (!annule) setAnniversaires({token: tokenAcces, ids: (r.liste ?? []).map(c => c.id)}); })
-            .catch(() => { if (!annule) setAnniversaires({token: tokenAcces, ids: []}); });
+            .then(r => {
+                if (!annule) setAnniversaires({
+                    token: tokenAcces, ids: r.estMardi
+                        ? (r.liste ?? []).map(c => c.id)
+                        : []
+                });
+            })
+            .catch(() => { if (!annule) setAnniversaires({ token: tokenAcces, ids: [] }); });
         charger();
         const timer = setInterval(charger, 60000);
         return () => { annule = true; clearInterval(timer); };
@@ -2558,7 +2564,7 @@ export default function RepresentationChoeur({
                                                 }
 
                                                 photoUrl={getPhotoChanteur(chanteur)}
-                                                    anniversaire={estAnniversaire(chanteur)}
+                                                anniversaire={estAnniversaire(chanteur)}
 
                                                 index={chanteurIndex}
 
