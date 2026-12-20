@@ -133,7 +133,19 @@ Deno.serve(async (req) => {
 
     // Le secret protège le nouveau traitement, sans modifier les relances mail.
     const secretRobot = Deno.env.get("PUSH_ROBOT_SECRET");
-    const robotAutorise = Boolean(secretRobot && req.headers.get("x-push-robot-secret") === secretRobot);
+    const secretCron = Deno.env.get("CRON_SECRET_KEY");
+
+    const robotAutorise = Boolean(
+      (
+        secretRobot &&
+        req.headers.get("x-push-robot-secret") === secretRobot
+      )
+      ||
+      (
+        secretCron &&
+        req.headers.get("apikey") === secretCron
+      )
+    );
     const mode = new URL(req.url).searchParams.get("participation");
     let notificationParticipation: unknown = { statut: "non_declenche" };
     if (robotAutorise && (mode === "simulation" || mode === "envoi" || new Date(`${aujourdHui}T12:00:00Z`).getUTCDay() === 1)) {

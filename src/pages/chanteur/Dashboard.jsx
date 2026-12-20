@@ -745,7 +745,7 @@ const toutEstFait =
       {/* =====================================================
           notification
       ===================================================== */}
-      {import.meta.env.VITE_APP_ENV == "develop"
+      {import.meta.env.VITE_APP_ENV !== "developEnCours"
        ? <NotificationPermission />
        :null
        }
